@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Climora - Premium Weather Operating System</title>
+  <meta name="description"
+    content="Experience Climora, a premium and high-fidelity weather operating system featuring real-time tracking, forecasting, radar, and interactive weather maps.">
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="style.css">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Leaflet Map CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+</head>
+
+<body>
+
+  <!-- Background Particle Animation Canvas -->
+  <canvas id="weather-canvas"></canvas>
+
+  <!-- Loading Overlay -->
+  <div class="loading-screen" id="loading-screen">
+    <div class="loading-logo-box">
+      <!-- Climora Animated SVG Logo -->
+      <svg viewBox="0 0 100 100" class="loading-logo-svg" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="ring-grad-load" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#5AC8FA" stop-opacity="0.8" />
+            <stop offset="50%" stop-color="#2EE6D6" stop-opacity="0.3" />
+            <stop offset="100%" stop-color="#5AC8FA" stop-opacity="0.8" />
+          </linearGradient>
+          <linearGradient id="c-grad-load" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#5AC8FA" />
+            <stop offset="100%" stop-color="#2EE6D6" />
+          </linearGradient>
+          <linearGradient id="sun-grad-load" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#F5F7FA" />
+            <stop offset="100%" stop-color="#2EE6D6" />
+          </linearGradient>
+        </defs>
+        <circle class="logo-atmosphere" cx="50" cy="50" r="44" fill="none" stroke="url(#ring-grad-load)"
+          stroke-width="1.5" stroke-dasharray="8 6 16 6" />
+        <g class="logo-sun" transform="translate(68, 26)">
+          <circle cx="0" cy="0" r="4" fill="url(#sun-grad-load)" />
+          <line x1="0" y1="-7" x2="0" y2="-5" stroke="#2EE6D6" stroke-width="1" stroke-linecap="round" />
+          <line x1="5" y1="-5" x2="3.5" y2="-3.5" stroke="#2EE6D6" stroke-width="1" stroke-linecap="round" />
+          <line x1="7" y1="0" x2="5" y2="0" stroke="#2EE6D6" stroke-width="1" stroke-linecap="round" />
+          <line x1="-5" y1="-5" x2="-3.5" y2="-3.5" stroke="#2EE6D6" stroke-width="1" stroke-linecap="round" />
+          <line x1="-7" y1="0" x2="-5" y2="0" stroke="#2EE6D6" stroke-width="1" stroke-linecap="round" />
+        </g>
+        <path class="logo-c" d="M 68 28 A 23 23 0 1 0 68 72" fill="none" stroke="url(#c-grad-load)" stroke-width="5"
+          stroke-linecap="round" />
+        <path class="logo-wind-curve" d="M 32 60 C 40 45, 60 70, 78 54 C 82 50, 80 44, 74 46 C 65 49, 50 40, 42 48"
+          fill="none" stroke="url(#c-grad-load)" stroke-width="2.5" stroke-linecap="round" opacity="0.85" />
+        <g class="logo-compass" transform="translate(50, 50)">
+          <circle cx="0" cy="0" r="2.5" fill="#F5F7FA" />
+          <polygon points="0,-13 3,-2 0,0" fill="#2EE6D6" />
+          <polygon points="0,-13 -3,-2 0,0" fill="#1b9d92" />
+          <polygon points="0,13 3,2 0,0" fill="#5AC8FA" />
+          <polygon points="0,13 -3,2 0,0" fill="rgba(90, 200, 250, 0.5)" />
+        </g>
+      </svg>
+    </div>
+    <div class="loading-text">Climora</div>
+  </div>
+
+  <!-- App Wrapper -->
+  <div class="app-container">
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+      <a href="#" class="logo-container">
+        <svg viewBox="0 0 100 100" class="climora-logo-svg" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="ring-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#5AC8FA" stop-opacity="0.8" />
+              <stop offset="50%" stop-color="#2EE6D6" stop-opacity="0.3" />
+              <stop offset="100%" stop-color="#5AC8FA" stop-opacity="0.8" />
+            </linearGradient>
+            <linearGradient id="c-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#5AC8FA" />
+              <stop offset="100%" stop-color="#2EE6D6" />
+            </linearGradient>
+            <linearGradient id="sun-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#F5F7FA" />
+              <stop offset="100%" stop-color="#2EE6D6" />
+            </linearGradient>
+          </defs>
+          <circle class="logo-atmosphere" cx="50" cy="50" r="44" fill="none" stroke="url(#ring-grad)" stroke-width="1.5"
+            stroke-dasharray="8 6 16 6" />
+          <g class="logo-sun" transform="translate(68, 26)">
+            <circle cx="0" cy="0" r="4" fill="url(#sun-grad)" />
+            <line x1="0" y1="-7" x2="0" y2="-5" stroke="#2EE6D6" stroke-width="1" stroke-linecap="round" />
+            <line x1="5" y1="-5" x2="3.5" y2="-3.5" stroke="#2EE6D6" stroke-width="1" stroke-linecap="round" />
+            <line x1="7" y1="0" x2="5" y2="0" stroke="#2EE6D6" stroke-width="1" stroke-linecap="round" />
+            <line x1="-5" y1="-5" x2="-3.5" y2="-3.5" stroke="#2EE6D6" stroke-width="1" stroke-linecap="round" />
+            <line x1="-7" y1="0" x2="-5" y2="0" stroke="#2EE6D6" stroke-width="1" stroke-linecap="round" />
+          </g>
+          <path class="logo-c" d="M 68 28 A 23 23 0 1 0 68 72" fill="none" stroke="url(#c-grad)" stroke-width="5"
+            stroke-linecap="round" />
+          <path class="logo-wind-curve" d="M 32 60 C 40 45, 60 70, 78 54 C 82 50, 80 44, 74 46 C 65 49, 50 40, 42 48"
+            fill="none" stroke="url(#c-grad)" stroke-width="2.5" stroke-linecap="round" opacity="0.85" />
+          <g class="logo-compass" transform="translate(50, 50)">
+            <circle cx="0" cy="0" r="2.5" fill="#F5F7FA" />
+            <polygon points="0,-13 3,-2 0,0" fill="#2EE6D6" />
+            <polygon points="0,-13 -3,-2 0,0" fill="#1b9d92" />
+            <polygon points="0,13 3,2 0,0" fill="#5AC8FA" />
+            <polygon points="0,13 -3,2 0,0" fill="rgba(90, 200, 250, 0.5)" />
+          </g>
+        </svg>
+        <span class="brand-name">Climora</span>
+      </a>
+
+      <!-- Navigation Links -->
+      <nav class="sidebar-nav">
+        <a href="#dashboard" class="nav-item active" data-view="dashboard">
+          <i class="fa-solid fa-chart-line"></i>
+          <span>Dashboard</span>
+        </a>
+        <a href="#today" class="nav-item" data-view="today">
+          <i class="fa-solid fa-calendar-day"></i>
+          <span>Today</span>
+        </a>
+        <a href="#forecast" class="nav-item" data-view="forecast">
+          <i class="fa-solid fa-calendar-days"></i>
+          <span>Forecast</span>
+        </a>
+        <a href="#radar" class="nav-item" data-view="radar">
+          <i class="fa-solid fa-map-location-dot"></i>
+          <span>Radar Map</span>
+        </a>
+        <a href="#favorites" class="nav-item" data-view="favorites">
+          <i class="fa-solid fa-star"></i>
+          <span>Favorites</span>
+        </a>
+        <a href="#alerts" class="nav-item" data-view="alerts">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+          <span>Alerts</span>
+        </a>
+        <a href="#settings" class="nav-item" data-view="settings">
+          <i class="fa-solid fa-sliders"></i>
+          <span>Settings</span>
+        </a>
+      </nav>
+    </aside>
+
+    <!-- Main Content Panel -->
+    <main class="main-content">
+
+      <!-- Top Header Bar -->
+      <header class="header-bar">
+        <button class="mobile-menu-toggle" id="mobile-menu-toggle">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <!-- Search Bar -->
+        <div class="search-wrapper">
+          <div class="search-bar-container">
+            <i class="fa-solid fa-magnifying-glass" style="color: var(--text-muted);"></i>
+            <input type="text" class="search-input" id="search-input" placeholder="Search cities, regions..."
+              autocomplete="off">
+            <button class="geo-btn" id="geolocation-btn" title="Current Location">
+              <i class="fa-solid fa-location-crosshairs"></i>
+            </button>
+            <button class="search-btn" id="search-btn">
+              <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+          <!-- Dropdown suggestions -->
+          <div class="suggestions-box" id="suggestions-box"></div>
+        </div>
+
+        <!-- Header Right Settings -->
+        <div class="header-controls">
+          <!-- Time/Date Display -->
+          <div class="time-display-container">
+            <span id="header-time">18:00</span>
+            <span id="header-date">Sunday, July 5</span>
+          </div>
+
+          <!-- Unit Switcher -->
+          <div class="unit-toggle-container" id="unit-toggle">
+            <div class="unit-option active" data-unit="C">°C</div>
+            <div class="unit-option" data-unit="F">°F</div>
+          </div>
+
+          <!-- Theme Switcher -->
+          <button class="control-btn" id="theme-toggle" title="Toggle Theme">
+            <i class="fa-solid fa-moon"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- View Containers -->
+      <div class="views-container">
+
+        <!-- ================= DASHBOARD VIEW ================= -->
+        <div class="view active-view" id="view-dashboard">
+          <div class="dashboard-grid">
+
+            <!-- Left Grid Column -->
+            <div class="dashboard-left">
+
+              <!-- Hero Weather Card -->
+              <div class="glass-card hero-weather-card">
+                <div class="hero-header">
+                  <div>
+                    <div class="greeting-text" id="greeting-text">Good Evening</div>
+                    <div class="location-info">
+                      <h2 id="hero-city">Hyderabad</h2>
+                    </div>
+                  </div>
+                  <button class="favorite-toggle" id="hero-favorite-btn" title="Add to Favorites">
+                    <i class="fa-solid fa-star"></i>
+                  </button>
+                </div>
+
+                <div class="hero-body">
+                  <div class="hero-temp-section">
+                    <span class="hero-temp" id="hero-temp">24</span>
+                    <span class="hero-unit" id="hero-temp-unit">°C</span>
+                  </div>
+
+                  <div class="hero-condition-section">
+                    <div class="hero-icon-container" id="hero-weather-icon">
+                      <!-- Render animated weather SVG inside here -->
+                    </div>
+                    <div class="hero-condition" id="hero-condition-text">Partly Cloudy</div>
+                    <div class="hero-feels-like" id="hero-feels-like">Feels like 26°C</div>
+                  </div>
+                </div>
+
+                <div class="hero-footer">
+                  <div class="hero-footer-item">
+                    <i class="fa-solid fa-calendar-day"></i>
+                    <span id="hero-date">Sunday, July 5</span>
+                  </div>
+                  <div class="hero-footer-item">
+                    <i class="fa-solid fa-clock"></i>
+                    <span id="hero-local-time">18:00 Local Time</span>
+                  </div>
+                  <div class="hero-footer-item">
+                    <i class="fa-solid fa-circle-nodes"></i>
+                    <span id="hero-station-status">Station Online</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Hourly Forecast Slider -->
+              <div class="glass-card">
+                <h3 style="font-family: var(--font-display); font-size: 1.1rem; margin-bottom: 15px;">Hourly Forecast
+                </h3>
+                <div class="hourly-forecast-container" id="hourly-forecast">
+                  <!-- Generated cards -->
+                </div>
+              </div>
+
+              <!-- Interactive Map Quick view / Radar Widget -->
+              <div class="glass-card" style="padding: 16px;">
+                <div
+                  style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding:0 8px;">
+                  <h3 style="font-family: var(--font-display); font-size: 1.1rem;">Atmospheric Radar</h3>
+                  <a href="#radar" class="settings-btn" style="padding: 6px 14px; font-size: 0.8rem;"
+                    onclick="document.querySelector('[data-view=radar]').click()">Fullscreen Radar</a>
+                </div>
+                <div
+                  style="height: 180px; border-radius: 14px; overflow:hidden; position:relative; background: var(--bg-gradient-start);"
+                  id="radar-quick-container">
+                  <div id="quick-map" style="width:100%; height:100%; pointer-events: none;"></div>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Right Grid Column -->
+            <div class="dashboard-right">
+
+              <!-- Weather Highlights Grid -->
+              <div class="glass-card scroll-animate">
+                <h3 style="font-family: var(--font-display); font-size: 1.1rem; margin-bottom: 18px;">Atmospheric
+                  Metrics</h3>
+                <div class="highlights-grid">
+
+                  <!-- Humidity -->
+                  <div class="glass-card highlight-card">
+                    <div class="highlight-title">
+                      <i class="fa-solid fa-droplet"></i>
+                      <span>Humidity</span>
+                    </div>
+                    <div class="highlight-value" id="highlight-humidity">64%</div>
+                    <div>
+                      <div class="gauge-container">
+                        <div class="gauge-fill" id="humidity-fill" style="width: 64%"></div>
+                      </div>
+                      <div class="highlight-desc" id="humidity-desc">Normal humidity level</div>
+                    </div>
+                  </div>
+
+                  <!-- Wind -->
+                  <div class="glass-card highlight-card">
+                    <div class="highlight-title">
+                      <i class="fa-solid fa-wind"></i>
+                      <span>Wind speed</span>
+                    </div>
+                    <div class="highlight-value" id="highlight-wind">12 km/h</div>
+                    <div class="highlight-desc" id="highlight-wind-dir"><i class="fa-solid fa-arrow-up-long"></i>
+                      North-East</div>
+                  </div>
+
+                  <!-- Air Quality -->
+                  <div class="glass-card highlight-card">
+                    <div class="highlight-title">
+                      <i class="fa-solid fa-leaf"></i>
+                      <span>Air Quality</span>
+                    </div>
+                    <div class="highlight-value" id="highlight-aqi">32</div>
+                    <div>
+                      <div class="gauge-container">
+                        <div class="gauge-fill" id="aqi-fill" style="width: 32%"></div>
+                      </div>
+                      <div class="aqi-scale">
+                        <span>Good</span>
+                        <span>Poor</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- UV Index -->
+                  <div class="glass-card highlight-card">
+                    <div class="highlight-title">
+                      <i class="fa-solid fa-sun"></i>
+                      <span>UV Index</span>
+                    </div>
+                    <div class="highlight-value" id="highlight-uv">2.4</div>
+                    <div>
+                      <div class="gauge-container">
+                        <div class="gauge-fill" id="uv-fill" style="width: 24%"></div>
+                      </div>
+                      <div class="highlight-desc" id="uv-desc">Low threat index</div>
+                    </div>
+                  </div>
+
+                  <!-- Visibility -->
+                  <div class="glass-card highlight-card">
+                    <div class="highlight-title">
+                      <i class="fa-solid fa-eye"></i>
+                      <span>Visibility</span>
+                    </div>
+                    <div class="highlight-value" id="highlight-visibility">10 km</div>
+                    <div class="highlight-desc" id="highlight-visibility-desc">Perfect atmospheric visibility</div>
+                  </div>
+
+                  <!-- Pressure -->
+                  <div class="glass-card highlight-card">
+                    <div class="highlight-title">
+                      <i class="fa-solid fa-gauge"></i>
+                      <span>Barometric</span>
+                    </div>
+                    <div class="highlight-value" id="highlight-pressure">1013 hPa</div>
+                    <div class="highlight-desc">Standard pressure</div>
+                  </div>
+
+                  <!-- Dew Point -->
+                  <div class="glass-card highlight-card">
+                    <div class="highlight-title">
+                      <i class="fa-solid fa-temperature-arrow-down"></i>
+                      <span>Dew Point</span>
+                    </div>
+                    <div class="highlight-value" id="highlight-dewpoint">16°C</div>
+                    <div class="highlight-desc">Moisture condensation point</div>
+                  </div>
+
+                  <!-- Cloud Cover -->
+                  <div class="glass-card highlight-card">
+                    <div class="highlight-title">
+                      <i class="fa-solid fa-cloud"></i>
+                      <span>Cloud Cover</span>
+                    </div>
+                    <div class="highlight-value" id="highlight-clouds">45%</div>
+                    <div>
+                      <div class="gauge-container">
+                        <div class="gauge-fill" id="clouds-fill" style="width: 45%"></div>
+                      </div>
+                      <div class="highlight-desc">Partially overcast</div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
+              <!-- Seven Day Forecast -->
+              <div class="glass-card scroll-animate">
+                <h3 style="font-family: var(--font-display); font-size: 1.1rem; margin-bottom: 5px;">7-Day Forecast</h3>
+                <div class="seven-day-list" id="seven-day-forecast">
+                  <!-- Generated lists -->
+                </div>
+              </div>
+
+              <!-- Saved Favorites Dashboard Mini widget -->
+              <div class="glass-card scroll-animate" id="dashboard-favorites-card" style="display: none;">
+                <h3 style="font-family: var(--font-display); font-size: 1.1rem; margin-bottom: 12px;">Saved Locations
+                </h3>
+                <div class="favorites-widget-grid" id="favorites-widget-grid"></div>
+              </div>
+
+              <!-- Recent Searches history widget -->
+              <div class="glass-card scroll-animate" id="dashboard-history-card" style="display: none;">
+                <h3 style="font-family: var(--font-display); font-size: 1.1rem; margin-bottom: 6px;">Recent Locations
+                </h3>
+                <div class="history-container" id="history-container"></div>
+              </div>
+
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ================= TODAY VIEW ================= -->
+        <div class="view" id="view-today">
+          <div class="glass-card" style="margin-bottom: 24px;">
+            <h2 style="font-family: var(--font-display); font-size: 1.8rem; margin-bottom: 8px;" id="today-view-title">
+              Today's Detailed Progression</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem;" id="today-view-subtitle">3-Hourly atmospheric
+              analysis and forecast readings.</p>
+          </div>
+
+          <div class="glass-card">
+            <div id="today-hourly-grid"
+              style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+              <!-- Javascript will generate detailed 3-hourly cards here -->
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= FORECAST VIEW ================= -->
+        <div class="view" id="view-forecast">
+          <div class="glass-card" style="margin-bottom: 24px;">
+            <h2 style="font-family: var(--font-display); font-size: 1.8rem; margin-bottom: 8px;">Long-Range Prognosis
+            </h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">7-Day high fidelity weather prediction metrics.</p>
+          </div>
+          <div class="glass-card" id="forecast-detailed-container">
+            <!-- Long range list with detailed statistics inside cards -->
+          </div>
+        </div>
+
+        <!-- ================= RADAR MAP VIEW ================= -->
+        <div class="view" id="view-radar">
+          <div class="glass-card radar-map-card">
+
+            <!-- Layer Control Overlay -->
+            <div class="map-control-overlay">
+              <button class="map-layer-btn active" data-map-layer="temp">
+                <i class="fa-solid fa-temperature-high"></i> Temperature
+              </button>
+              <button class="map-layer-btn" data-map-layer="rain">
+                <i class="fa-solid fa-cloud-showers-water"></i> Rain Radar
+              </button>
+              <button class="map-layer-btn" data-map-layer="wind">
+                <i class="fa-solid fa-wind"></i> Wind Speed
+              </button>
+              <button class="map-layer-btn" data-map-layer="clouds">
+                <i class="fa-solid fa-cloud"></i> Cloud Coverage
+              </button>
+            </div>
+
+            <!-- Leaflet Map Div -->
+            <div id="map"></div>
+          </div>
+        </div>
+
+        <!-- ================= FAVORITES VIEW ================= -->
+        <div class="view" id="view-favorites">
+          <div class="glass-card" style="margin-bottom: 24px;">
+            <h2 style="font-family: var(--font-display); font-size: 1.8rem; margin-bottom: 8px;">Favorite Watchlist</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Quick monitoring and management of your preferred
+              cities.</p>
+          </div>
+
+          <div id="favorites-full-grid"
+            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+            <!-- Generated full-size favorite tracking cards -->
+          </div>
+
+          <div class="glass-card" id="no-favorites-placeholder" style="text-align: center; padding: 40px 20px;">
+            <i class="fa-solid fa-star" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 16px;"></i>
+            <h3 style="font-family: var(--font-display); margin-bottom: 8px;">No Saved Locations</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem; max-width: 400px; margin: 0 auto 20px auto;">Add
+              locations to your favorites from the home dashboard card star icon to monitor them here.</p>
+          </div>
+        </div>
+
+        <!-- ================= ALERTS VIEW ================= -->
+        <div class="view" id="view-alerts">
+          <div class="glass-card" style="margin-bottom: 24px;">
+            <h2 style="font-family: var(--font-display); font-size: 1.8rem; margin-bottom: 8px;">Severe Weather
+              Advisories</h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Real-time climate alerts and safety guidelines for
+              your selected location.</p>
+          </div>
+
+          <div class="alerts-list" id="alerts-list">
+            <!-- Active warnings rendered by JS -->
+          </div>
+
+          <div class="glass-card" id="no-alerts-placeholder"
+            style="text-align: center; padding: 40px 20px; display: none;">
+            <i class="fa-solid fa-shield-halved"
+              style="font-size: 3rem; color: var(--accent-cyan); margin-bottom: 16px; opacity: 0.8;"></i>
+            <h3 style="font-family: var(--font-display); margin-bottom: 8px;">All Atmospheric Levels Normal</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">There are no active meteorological warnings or
+              advisories for this region.</p>
+          </div>
+        </div>
+
+        <!-- ================= SETTINGS VIEW ================= -->
+        <div class="view" id="view-settings">
+          <div class="glass-card" style="margin-bottom: 24px;">
+            <h2 style="font-family: var(--font-display); font-size: 1.8rem; margin-bottom: 8px;">System Configuration
+            </h2>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Modify dashboard units, color modes, and cache
+              memory.</p>
+          </div>
+
+          <div class="glass-card settings-section">
+
+            <div class="settings-row">
+              <div class="settings-info">
+                <h3>Temperature Metrics</h3>
+                <p>Select your default standard unit system.</p>
+              </div>
+              <div class="unit-toggle-container" id="settings-unit-toggle">
+                <div class="unit-option active" data-unit="C">Celsius (°C)</div>
+                <div class="unit-option" data-unit="F">Fahrenheit (°F)</div>
+              </div>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-info">
+                <h3>Visual Mode</h3>
+                <p>Switch between Dark and Light operating system themes.</p>
+              </div>
+              <button class="settings-btn" id="settings-theme-btn">
+                <i class="fa-solid fa-moon"></i> Dark Theme
+              </button>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-info">
+                <h3>Auto Refresh Intervals</h3>
+                <p>Data automatically updates to keep metrics accurate. (Default: 10 minutes)</p>
+              </div>
+              <button class="settings-btn" id="settings-refresh-btn">
+                <i class="fa-solid fa-arrows-rotate"></i> Refresh Now
+              </button>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-info">
+                <h3>Purge Memory</h3>
+                <p>Clear all saved favorites, recent searches, and cache records.</p>
+              </div>
+              <button class="settings-btn settings-btn-danger" id="settings-clear-btn">
+                <i class="fa-solid fa-trash-can"></i> Reset Application Data
+              </button>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-info">
+                <h3>Weather Station Share</h3>
+                <p>Share current atmospheric parameters with others.</p>
+              </div>
+              <button class="settings-btn" id="settings-share-btn">
+                <i class="fa-solid fa-share-nodes"></i> Share Station Weather
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Footer Branding -->
+      <footer style="margin-top: 40px; text-align: center; font-size: 0.8rem; color: var(--text-muted);">
+        <p>&copy; 2026 Climora Weather OS. All telemetry is fetched live from Open-Meteo.</p>
+      </footer>
+    </main>
+
+  </div>
+
+  <!-- Toast Notification Area -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Script Modules -->
+  <script src="app.js"></script>
+</body>
+
+</html>
